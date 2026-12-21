@@ -1,0 +1,16 @@
+{
+  "id": "ludo",
+  "name": "Ludo",
+  "version": "0.1.0",
+  "hostApi": "1",
+  "players": { "min": 2, "max": 4 },
+  "logic": "logic.js",
+  "client": "client/index.html",
+  "description": "Carrera de fichas con dado: sacá un 6 para salir, comé a los rivales y llevá tus 4 fichas a la meta.",
+  "authors": ["calli97"],
+  "colors": ["rojo", "verde", "amarillo", "azul"],
+  "options": [
+    { "id": "tresSeis", "label": "Tres 6 seguidos pierden el turno", "type": "bool", "default": true },
+    { "id": "hastaElFinal", "label": "Seguir hasta completar el ranking", "type": "bool", "default": false }
+  ]
+}
