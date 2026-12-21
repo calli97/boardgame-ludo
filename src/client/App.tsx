@@ -1,11 +1,14 @@
-import { useGame } from "@boardgames/react";
+import { useAnimatedGame } from "@boardgames/react";
+import { LazyMotion, domAnimation } from "motion/react";
 import { GOAL, HOME, SAFE, type Move, type View } from "../logic/game.ts";
 import { BASE_AREA, BASE_CELLS, HOME_CELLS, TRACK_CELLS, cellOf, colorOf } from "./board.ts";
-
-const DIE = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+import { DiceThrow } from "./DiceThrow.tsx";
+import { Die } from "./Die.tsx";
+import { planEffect, type Effect } from "./effects.ts";
+import { TokenMove } from "./TokenMove.tsx";
 
 export function App() {
-  const g = useGame<View, Move>();
+  const g = useAnimatedGame<View, Move, Effect>(planEffect);
   const v = g.view;
   if (!g.ready || !v) return <p className="pad">Cargando…</p>;
   const name = g.nameOf;
@@ -14,6 +17,11 @@ export function App() {
     const p = v.order.find((x) => v.quadrant[x] === q);
     return p ? color(p) : "#bbb";
   };
+  const anim = g.animation;
+  const fx = anim?.effect;
+  // Las fichas que se están animando se dibujan aparte, encima del tablero.
+  const moving = (p: string, t: number) =>
+    fx?.type === "ficha" && ((p === fx.player && t === fx.token) || fx.captured.some((c) => c.player === p && c.token === t));
   const myTurn = g.myTurn;
   const canMove = myTurn && v.phase === "mover";
 
@@ -21,6 +29,7 @@ export function App() {
   const byCell = new Map<string, { player: string; token: number }[]>();
   for (const p of v.order) {
     v.tokens[p]!.forEach((prog, t) => {
+      if (moving(p, t)) return;
       const c = cellOf(v.quadrant[p]!, prog, t);
       if (!c) return;
       const k = c.join(",");
@@ -64,7 +73,7 @@ export function App() {
           {SAFE.includes(ti ?? -1) && ti! % 13 !== 0 && <span className="star">★</span>}
           {here.map(({ player, token }, i) => {
             const mine = player === g.me && player === v.turn;
-            const can = canMove && mine && v.movable.includes(token);
+            const can = canMove && !anim && mine && v.movable.includes(token);
             return (
               <button
                 key={player + token}
@@ -85,6 +94,7 @@ export function App() {
   const out = (p: string) => v.tokens[p]!.filter((t) => t !== HOME && t !== GOAL).length;
 
   return (
+    <LazyMotion features={domAnimation} strict>
     <main>
       <ul className="players">
         {v.order.map((p) => (
@@ -95,9 +105,13 @@ export function App() {
           </li>
         ))}
       </ul>
-      <div className="board">{cells}</div>
+      <div className="board">
+        {cells}
+        {anim && fx?.type === "ficha" && <TokenMove key={anim.id} effect={fx} color={color} onEnd={anim.done} />}
+        {anim && fx?.type === "dado" && <DiceThrow key={anim.id} roll={fx.roll} name={name(fx.player)} color={color(fx.player)} onEnd={anim.done} />}
+      </div>
       <section className="controls">
-        <div className="die" aria-live="polite">{v.last ? DIE[v.last.roll] : "🎲"}</div>
+        <div className="die" aria-live="polite">{v.last && fx?.type !== "dado" ? <Die n={v.last.roll} /> : "🎲"}</div>
         <div className="msg">
           {v.last && <p><b>{name(v.last.player)}</b> {v.last.text}</p>}
           {v.phase === "fin" ? (
@@ -115,5 +129,6 @@ export function App() {
         </div>
       </section>
     </main>
+    </LazyMotion>
   );
 }
