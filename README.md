@@ -33,8 +33,13 @@ No hay información oculta: todos ven el tablero completo.
 Cada tirada muestra la mano que sacude el vaso y tira el dado, y las fichas
 avanzan casillero por casillero (las comidas vuelven volando a su casa). Qué se
 anima sale de comparar dos vistas en `src/client/effects.ts`; los dibujos están
-en `DiceThrow.tsx` y `TokenMove.tsx`. Con "reducir movimiento" en el sistema no
-se anima.
+en `DiceThrow.tsx` y `TokenMove.tsx`. El botón "Animar" las
+apaga. Se anima aunque el sistema pida "reducir movimiento", porque un escritorio
+remoto lo pide solo (`animated.ts`).
+
+Cada animación empieza cuando el navegador está dibujando la ventana
+(`drawing.ts`). Si otra ventana la tapa, espera y se ve al volver. Si la partida
+avanzó más de tres jugadas mientras tanto, va directo a las últimas.
 
 ## Desarrollo
 

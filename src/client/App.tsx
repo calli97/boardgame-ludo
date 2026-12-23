@@ -1,14 +1,17 @@
-import { useAnimatedGame } from "@boardgames/react";
 import { LazyMotion, domAnimation } from "motion/react";
 import { GOAL, HOME, SAFE, type Move, type View } from "../logic/game.ts";
+import { useAnimated, useMotionOn } from "./animated.ts";
 import { BASE_AREA, BASE_CELLS, HOME_CELLS, TRACK_CELLS, cellOf, colorOf } from "./board.ts";
 import { DiceThrow } from "./DiceThrow.tsx";
 import { Die } from "./Die.tsx";
+import { useDrawn } from "./drawing.ts";
 import { planEffect, type Effect } from "./effects.ts";
+import { MotionButton } from "./MotionButton.tsx";
 import { TokenMove } from "./TokenMove.tsx";
 
 export function App() {
-  const g = useAnimatedGame<View, Move, Effect>(planEffect);
+  const g = useDrawn(useAnimated<View, Move, Effect>(planEffect));
+  const animated = useMotionOn();
   const v = g.view;
   if (!g.ready || !v) return <p className="pad">Cargando…</p>;
   const name = g.nameOf;
@@ -73,7 +76,7 @@ export function App() {
           {SAFE.includes(ti ?? -1) && ti! % 13 !== 0 && <span className="star">★</span>}
           {here.map(({ player, token }, i) => {
             const mine = player === g.me && player === v.turn;
-            const can = canMove && !anim && mine && v.movable.includes(token);
+            const can = canMove && !g.busy && mine && v.movable.includes(token);
             return (
               <button
                 key={player + token}
@@ -95,7 +98,7 @@ export function App() {
 
   return (
     <LazyMotion features={domAnimation} strict>
-    <main>
+    <main className={animated ? undefined : "still"}>
       <ul className="players">
         {v.order.map((p) => (
           <li key={p} className={v.turn === p && v.phase !== "fin" ? "turn" : ""}>
@@ -128,6 +131,7 @@ export function App() {
           {g.lastError && <p className="error">{g.lastError.message}</p>}
         </div>
       </section>
+      <MotionButton />
     </main>
     </LazyMotion>
   );
